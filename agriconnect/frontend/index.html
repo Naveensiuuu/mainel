@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgriConnect | AI-Powered Agriculture</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            500: '#10b981',
+                            600: '#059669',
+                            900: '#064e3b',
+                            950: '#022c22',
+                        },
+                        dark: {
+                            900: '#0f172a',
+                            800: '#1e293b',
+                            700: '#334155',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Leaflet CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body {
+            background-color: #0f172a;
+            color: #f8fafc;
+        }
+        #map {
+            height: 450px;
+            width: 100%;
+            border-radius: 0.75rem;
+            z-index: 10;
+        }
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+        .stat-card {
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+        }
+        
+        /* Marker animations */
+        .marker-pulse-red {
+            box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
+            animation: pulse-red 1.5s infinite;
+        }
+        @keyframes pulse-red {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+        
+        .toast-enter {
+            animation: slideInRight 0.5s ease-out forwards;
+        }
+        @keyframes slideInRight {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans">
+
+    <!-- Navbar -->
+    <nav class="glass-panel sticky top-0 z-50 border-b border-gray-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center gap-3">
+                    <div class="bg-brand-500 text-white p-2 rounded-lg">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    </div>
+                    <span class="text-xl font-bold tracking-tight text-white">AgriConnect</span>
+                </div>
+                <div class="flex gap-4 items-center">
+                    <button onclick="runSimulation()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-lg font-medium text-sm flex items-center gap-2 shadow-lg transition-colors border border-indigo-400">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        Play GNN Outbreak Simulation
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+        
+        <!-- KPIs Section -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8" id="kpi-container">
+            <!-- Loading state -->
+            <div class="col-span-4 text-center py-4 text-gray-400">Loading metrics...</div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <!-- Center Section: Map & Charts -->
+            <div class="lg:col-span-2 space-y-6">
+                <!-- Map Panel -->
+                <div class="glass-panel rounded-xl p-5 shadow-lg relative">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-lg font-semibold text-white flex items-center gap-2">
+                            <span class="w-3 h-3 rounded-full bg-red-500 animate-ping absolute" id="sim-ping" style="display:none;"></span>
+                            <span class="w-3 h-3 rounded-full bg-red-500 relative" id="sim-dot" style="display:none;"></span>
+                            Live Outbreak Simulation: Benche Village, Tumkur
+                        </h2>
+                        <div class="flex gap-2">
+                            <span class="px-2 py-1 text-xs rounded bg-green-500/20 text-green-400 border border-green-500/30">Healthy</span>
+                            <span class="px-2 py-1 text-xs rounded bg-yellow-500/20 text-yellow-400 border border-yellow-500/30">At Risk</span>
+                            <span class="px-2 py-1 text-xs rounded bg-red-500/20 text-red-400 border border-red-500/30">Infected</span>
+                        </div>
+                    </div>
+                    <div id="map"></div>
+                </div>
+
+                <!-- Simulation Action Plan Modal (Hidden by default) -->
+                <div id="action-plan" class="glass-panel rounded-xl p-6 shadow-2xl border border-red-500/50 hidden">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="bg-red-500/20 p-3 rounded-full border border-red-500/50">
+                            <svg class="w-6 h-6 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                        </div>
+                        <div>
+                            <h2 class="text-xl font-bold text-white" id="advisory-title">AI Advisory: Pathogen Outbreak</h2>
+                            <p class="text-red-400 text-sm">GNN Propagation Risk: Critical (High chance of spreading to adjacent farms)</p>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+                        <div class="bg-dark-900/50 p-4 rounded-lg border border-gray-700">
+                            <h3 class="text-brand-400 font-semibold mb-3">What to do immediately:</h3>
+                            <ul class="space-y-2 text-sm text-gray-300">
+                                <li class="flex items-start gap-2"><svg class="w-5 h-5 text-green-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> <b>Quarantine:</b> Restrict movement between infected and healthy farms.</li>
+                                <li class="flex items-start gap-2"><svg class="w-5 h-5 text-green-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> <b>Chemical Control:</b> Apply Mancozeb 75% WP at 2.5g/litre to all "At Risk" (Yellow) farms.</li>
+                                <li class="flex items-start gap-2"><svg class="w-5 h-5 text-green-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> <b>Organic Fallback:</b> Spray Trichoderma viride 4g/litre on healthy boundaries.</li>
+                                <li class="flex items-start gap-2"><svg class="w-5 h-5 text-green-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> <b>Irrigation:</b> Stop overhead sprinkler irrigation for 7 days.</li>
+                            </ul>
+                        </div>
+                        <div class="bg-dark-900/50 p-4 rounded-lg border border-gray-700">
+                            <h3 class="text-blue-400 font-semibold mb-3">WhatsApp Notification Dispatch:</h3>
+                            <div class="bg-green-900/20 p-3 rounded border border-green-800 text-xs font-mono text-gray-300 mb-2" id="whatsapp-log">
+                                [SENDING] SMS/WhatsApp to "At Risk" Farmers...
+                            </div>
+                            <p class="text-sm italic text-gray-400 bg-dark-800 p-3 rounded border border-gray-700 border-l-4 border-l-green-500">
+                                "🚨 ಕೃಷಿಸಂಪರ್ಕ ಎಚ್ಚರಿಕೆ: ನಿಮ್ಮ ಜಮೀನಿನ ಬಳಿ ಶಿಲೀಂಧ್ರ ರೋಗಕಾರಕ ಪತ್ತೆಯಾಗಿದೆ. ರಕ್ಷಿಸಲು ತಕ್ಷಣ ಮ್ಯಾಂಕೋಜೆಬ್ ಸಿಂಪಡಿಸಿ."<br><br>
+                                (AgriConnect Alert: Fungal pathogen detected near your farm. Apply Mancozeb immediately to protect crops.)
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts Section -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6" id="charts-section">
+                    <div class="glass-panel rounded-xl p-5 shadow-lg">
+                        <h2 class="text-md font-medium text-gray-300 mb-4">Disease Outbreaks</h2>
+                        <canvas id="diseaseChart" height="200"></canvas>
+                    </div>
+                    <div class="glass-panel rounded-xl p-5 shadow-lg">
+                        <h2 class="text-md font-medium text-gray-300 mb-4">Advisory Urgency</h2>
+                        <canvas id="advisoryChart" height="200"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sidebar (Alerts & Events feed) -->
+            <div class="space-y-6">
+                <!-- System Events Log (For Simulation) -->
+                <div class="glass-panel rounded-xl shadow-lg flex flex-col h-[400px]">
+                    <div class="p-4 border-b border-gray-800 bg-dark-800/80 rounded-t-xl">
+                        <h2 class="text-md font-semibold text-white flex justify-between items-center">
+                            System Events Log
+                            <span class="bg-indigo-500/20 text-indigo-400 text-xs px-2 py-1 rounded-full border border-indigo-500/30">Live</span>
+                        </h2>
+                    </div>
+                    <div class="p-4 flex-1 overflow-y-auto space-y-3" id="events-feed">
+                        <div class="text-xs text-gray-500 italic">Waiting for simulation to start...</div>
+                    </div>
+                </div>
+
+                <!-- Recent Alerts List -->
+                <div class="glass-panel rounded-xl shadow-lg flex flex-col h-[500px]">
+                    <div class="p-4 border-b border-gray-800">
+                        <h2 class="text-md font-semibold text-white flex justify-between items-center">
+                            Recent Alerts Feed
+                            <span class="bg-red-500/20 text-red-400 text-xs px-2 py-1 rounded-full border border-red-500/30" id="alert-count-badge">0</span>
+                        </h2>
+                    </div>
+                    <div class="p-4 flex-1 overflow-y-auto space-y-4" id="alerts-feed">
+                        <div class="text-center text-sm text-gray-500 py-10">Loading alerts feed...</div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        // Set Chart defaults
+        Chart.defaults.color = '#94a3b8';
+        Chart.defaults.borderColor = '#334155';
+
+        // Initialize Map
+        const map = L.map('map').setView([13.34, 77.11], 14); // Benche Village
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+            attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+            subdomains: 'abcd',
+            maxZoom: 20
+        }).addTo(map);
+
+        const colors = { healthy: '#10b981', at_risk: '#eab308', infected: '#ef4444' };
+        let farmLayers = {}; 
+        let rawFarmData = [];
+
+        async function loadDashboard() {
+            try {
+                const [farmStatsRes, alertStatsRes, advisoryStatsRes, alertsRes, farmsGeoRes] = await Promise.all([
+                    fetch('/api/farms/stats'),
+                    fetch('/api/alerts/stats'),
+                    fetch('/api/advisories/stats'),
+                    fetch('/api/alerts/recent?limit=15'),
+                    fetch('/api/farms/geojson')
+                ]);
+
+                const farmStats = await farmStatsRes.json();
+                const alertStats = await alertStatsRes.json();
+                const advStats = await advisoryStatsRes.json();
+                const alerts = await alertsRes.json();
+                const farmsGeo = await farmsGeoRes.json();
+
+                renderKPIs(farmStats, alertStats, advStats);
+                renderCharts(alertStats, advStats);
+                renderAlertsFeed(alerts);
+                renderMap(farmsGeo);
+
+            } catch (error) {
+                console.error("Failed to load dashboard data:", error);
+            }
+        }
+
+        function renderKPIs(farmStats, alertStats, advStats) {
+            const container = document.getElementById('kpi-container');
+            container.innerHTML = `
+                <div class="glass-panel p-5 rounded-xl stat-card border-t-2 border-t-blue-500">
+                    <p class="text-sm font-medium text-gray-400">Monitored Farms</p>
+                    <p class="mt-2 text-3xl font-bold text-white">${farmStats.total_farms}</p>
+                    <div class="mt-2 flex items-center text-sm">
+                        <span class="text-green-400 font-medium">${farmStats.healthy} Healthy</span>
+                        <span class="mx-2 text-gray-600">|</span>
+                        <span class="text-red-400">${farmStats.infected} Infected</span>
+                    </div>
+                </div>
+                
+                <div class="glass-panel p-5 rounded-xl stat-card border-t-2 border-t-red-500">
+                    <p class="text-sm font-medium text-gray-400">Active Alerts</p>
+                    <p class="mt-2 text-3xl font-bold text-white">${alertStats.total_alerts}</p>
+                    <div class="mt-2 flex items-center text-sm">
+                        <span class="text-red-400 font-medium">${alertStats.critical} Critical</span>
+                        <span class="mx-2 text-gray-600">|</span>
+                        <span class="text-yellow-400">${alertStats.high} High</span>
+                    </div>
+                </div>
+
+                <div class="glass-panel p-5 rounded-xl stat-card relative overflow-hidden border-t-2 border-t-yellow-500">
+                    <div class="absolute inset-0 bg-brand-500/5 z-0"></div>
+                    <div class="relative z-10">
+                        <p class="text-sm font-medium text-gray-400">Avg Network Risk</p>
+                        <p class="mt-2 text-3xl font-bold text-white">${(farmStats.avg_risk_score * 100).toFixed(1)}%</p>
+                        <div class="mt-2 w-full bg-gray-700 rounded-full h-1.5">
+                            <div class="bg-brand-500 h-1.5 rounded-full" style="width: ${farmStats.avg_risk_score * 100}%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-panel p-5 rounded-xl stat-card border-t-2 border-t-brand-500">
+                    <p class="text-sm font-medium text-gray-400">AI Advisories Generated</p>
+                    <p class="mt-2 text-3xl font-bold text-white">${advStats.total_advisories}</p>
+                    <div class="mt-2 flex items-center text-sm">
+                        <span class="text-brand-400 font-medium">${advStats.approved} Approved</span>
+                        <span class="mx-2 text-gray-600">|</span>
+                        <span class="text-yellow-400">${advStats.pending_review} Pending</span>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('alert-count-badge').innerText = alertStats.total_alerts;
+        }
+
+        function createIcon(status, pulse = false) {
+            const color = colors[status] || colors.healthy;
+            const pulseClass = pulse ? 'marker-pulse-red' : '';
+            return L.divIcon({
+                html: `<div class="${pulseClass}" style="
+                    background-color: ${color};
+                    width: 14px;
+                    height: 14px;
+                    border-radius: 50%;
+                    border: 2px solid #0f172a;
+                "></div>`,
+                className: '',
+                iconSize: [14, 14],
+                iconAnchor: [7, 7]
+            });
+        }
+
+        function renderMap(geoData) {
+            rawFarmData = geoData.features;
+            L.geoJSON(geoData, {
+                pointToLayer: function (feature, latlng) {
+                    const marker = L.marker(latlng, {
+                        icon: createIcon(feature.properties.health_status)
+                    });
+                    farmLayers[feature.properties.id] = { marker, data: feature };
+                    return marker;
+                },
+                onEachFeature: function(feature, layer) {
+                    const p = feature.properties;
+                    const color = colors[p.health_status] || '#fff';
+                    const popupContent = `
+                        <div class="text-dark-900 min-w-[200px]">
+                            <h3 class="font-bold border-b pb-1 mb-2">${p.farm_id}</h3>
+                            <p class="text-sm"><strong>Farmer:</strong> ${p.farmer_name} (${p.farmer_name_kannada || ''})</p>
+                            <p class="text-sm"><strong>Crop:</strong> <span class="capitalize">${p.crop_primary}</span> (${p.farm_size_acres} acres)</p>
+                            <p class="text-sm mt-2 font-semibold">
+                                Status: <span style="color: ${color}" class="uppercase">${p.health_status.replace('_', ' ')}</span>
+                            </p>
+                        </div>
+                    `;
+                    layer.bindPopup(popupContent);
+                }
+            }).addTo(map);
+        }
+
+        function renderCharts(alertStats, advStats) {
+            const diseaseCtx = document.getElementById('diseaseChart').getContext('2d');
+            const dLabels = alertStats.top_diseases.map(d => d.disease);
+            const dData = alertStats.top_diseases.map(d => d.count);
+            
+            new Chart(diseaseCtx, {
+                type: 'bar',
+                data: {
+                    labels: dLabels,
+                    datasets: [{
+                        label: 'Alerts',
+                        data: dData,
+                        backgroundColor: '#ef4444',
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: '#334155' } },
+                        x: { grid: { display: false }, ticks: { maxRotation: 45, minRotation: 45 } }
+                    }
+                }
+            });
+
+            const advCtx = document.getElementById('advisoryChart').getContext('2d');
+            const urgencies = ['critical', 'high', 'medium', 'low'];
+            const uData = urgencies.map(u => advStats.urgency_breakdown[u] || 0);
+
+            new Chart(advCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Critical', 'High', 'Medium', 'Low'],
+                    datasets: [{
+                        data: uData,
+                        backgroundColor: ['#ef4444', '#f97316', '#eab308', '#10b981'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '70%',
+                    plugins: { legend: { position: 'right' } }
+                }
+            });
+        }
+
+        function renderAlertsFeed(alerts) {
+            const feed = document.getElementById('alerts-feed');
+            if (!alerts.length) {
+                feed.innerHTML = `<div class="text-center text-sm text-gray-500">No active alerts.</div>`;
+                return;
+            }
+
+            const sevColors = {
+                critical: 'bg-red-500/20 text-red-400 border-red-500/30',
+                high: 'bg-orange-500/20 text-orange-400 border-orange-500/30',
+                medium: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30',
+                low: 'bg-green-500/20 text-green-400 border-green-500/30'
+            };
+
+            feed.innerHTML = alerts.map(alert => {
+                const date = new Date(alert.created_at).toLocaleString([], {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'});
+                const badgeColor = sevColors[alert.severity] || sevColors.medium;
+                return `
+                    <div class="p-3 rounded-lg bg-dark-800/50 border border-gray-700/50 hover:border-gray-600 transition-colors">
+                        <div class="flex justify-between items-start mb-2">
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase border ${badgeColor}">
+                                ${alert.severity}
+                            </span>
+                            <span class="text-xs text-gray-500">${date}</span>
+                        </div>
+                        <h3 class="font-medium text-gray-200 text-sm mb-1">${alert.disease_name}</h3>
+                        <p class="text-xs text-gray-400 mb-2">Confidence: ${(alert.confidence_score * 100).toFixed(1)}%</p>
+                        <div class="flex items-center justify-between mt-2 pt-2 border-t border-gray-700">
+                            <div class="text-xs text-gray-400">
+                                <span class="font-medium text-gray-300">${alert.farmer_name}</span>
+                            </div>
+                            <span class="text-[10px] px-2 py-1 bg-dark-900 rounded border border-gray-700 text-brand-400 capitalize">
+                                ${alert.status.replace('_', ' ')}
+                            </span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // --- SIMULATION LOGIC ---
+        function logEvent(title, desc, type="info") {
+            const feed = document.getElementById('events-feed');
+            const time = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+            
+            let colorCls = "border-blue-500/30 bg-blue-500/10 text-blue-400";
+            if(type==="warning") colorCls = "border-yellow-500/30 bg-yellow-500/10 text-yellow-400";
+            if(type==="critical") colorCls = "border-red-500/30 bg-red-500/10 text-red-400";
+            if(type==="success") colorCls = "border-green-500/30 bg-green-500/10 text-green-400";
+
+            const el = document.createElement('div');
+            el.className = `p-3 rounded-lg border ${colorCls} toast-enter mb-3 shadow-md`;
+            el.innerHTML = `
+                <div class="flex justify-between items-center mb-1">
+                    <span class="font-bold text-[10px] uppercase tracking-wider">${type}</span>
+                    <span class="text-[10px] opacity-75">${time}</span>
+                </div>
+                <div class="text-sm font-semibold text-white leading-tight">${title}</div>
+                <div class="text-xs mt-1.5 opacity-90 leading-relaxed">${desc}</div>
+            `;
+            feed.prepend(el);
+        }
+
+        function getDistance(lat1, lon1, lat2, lon2) {
+            const R = 6371; 
+            const dLat = (lat2-lat1) * Math.PI / 180;
+            const dLon = (lon2-lon1) * Math.PI / 180;
+            const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                      Math.sin(dLon/2) * Math.sin(dLon/2);
+            return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+        }
+
+        async function runSimulation() {
+            document.getElementById('sim-ping').style.display = 'block';
+            document.getElementById('sim-dot').style.display = 'block';
+            document.getElementById('action-plan').classList.add('hidden');
+            document.getElementById('events-feed').innerHTML = '';
+
+            logEvent("Simulation Started", "Resetting farm network to baseline healthy state...", "info");
+
+            // Reset all
+            Object.values(farmLayers).forEach(f => {
+                f.marker.setIcon(createIcon('healthy'));
+            });
+
+            await new Promise(r => setTimeout(r, 1500));
+
+            // Pick Ground Zero
+            const centerLat = 13.34, centerLon = 77.11;
+            let groundZero = null;
+            let minD = Infinity;
+            
+            Object.values(farmLayers).forEach(f => {
+                const p = f.data.properties;
+                const geom = f.data.geometry.coordinates;
+                const d = getDistance(centerLat, centerLon, geom[1], geom[0]);
+                if (d < minD && p.crop_primary === 'tomato') {
+                    minD = d;
+                    groundZero = f;
+                }
+            });
+
+            if(!groundZero) groundZero = Object.values(farmLayers)[0];
+            const p = groundZero.data.properties;
+            
+            // Infection
+            logEvent("CNN Outbreak Detected", `Tomato Late Blight detected at Farm ${p.farm_id} (${p.farmer_name}) via uploaded image. Confidence: 94%.`, "critical");
+            groundZero.marker.setIcon(createIcon('infected', true));
+            document.getElementById('advisory-title').innerText = `AI Advisory: Tomato Late Blight Outbreak`;
+
+            const gzCoords = [groundZero.data.geometry.coordinates[1], groundZero.data.geometry.coordinates[0]];
+            const dangerZone = L.circle(gzCoords, {
+                color: 'red', fillColor: '#f03', fillOpacity: 0.1, radius: 50
+            }).addTo(map);
+
+            await new Promise(r => setTimeout(r, 2000));
+
+            // GNN Propagation
+            logEvent("GNN Model Running", "Graph Neural Network predicting propagation pathways based on wind & proximity...", "warning");
+            
+            let atRiskCount = 0;
+            const affectedFarms = [];
+
+            dangerZone.setRadius(500);
+            dangerZone.setStyle({ color: 'orange', fillColor: 'orange' });
+
+            Object.values(farmLayers).forEach(f => {
+                if (f === groundZero) return;
+                const geom = f.data.geometry.coordinates;
+                const dist = getDistance(gzCoords[0], gzCoords[1], geom[1], geom[0]);
+                
+                if (dist < 0.5) {
+                    f.marker.setIcon(createIcon('at_risk'));
+                    atRiskCount++;
+                    affectedFarms.push(f);
+                }
+            });
+
+            logEvent("Propagation Alert", `${atRiskCount} neighboring farms identified as HIGH RISK by GNN.`, "warning");
+
+            await new Promise(r => setTimeout(r, 2500));
+
+            // Secondary Infection
+            logEvent("Secondary Infection Confirmed", "Sensor data confirms spread to adjacent farms.", "critical");
+            dangerZone.setStyle({ color: 'red', fillColor: 'red', fillOpacity: 0.2 });
+            
+            affectedFarms.slice(0, Math.floor(affectedFarms.length/2)).forEach(f => {
+                f.marker.setIcon(createIcon('infected', true));
+            });
+
+            await new Promise(r => setTimeout(r, 1500));
+
+            // Advisory
+            logEvent("AI Advisory Generated", "Action plan formulated and ready for dispatch.", "success");
+            
+            document.getElementById('action-plan').classList.remove('hidden');
+            document.getElementById('whatsapp-log').innerText = `[SENDING] SMS/WhatsApp to ${atRiskCount} "At Risk" Farmers...`;
+            document.getElementById('action-plan').scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+            logEvent("WhatsApp API", `Sent regional Kannada alerts to ${atRiskCount} farmers successfully.`, "success");
+        }
+
+        // Initialize App
+        loadDashboard();
+    </script>
+</body>
+</html>
